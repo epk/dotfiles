@@ -42,22 +42,10 @@
         "{\"releases\": $map($[prerelease = false and $exists($match(tag_name, /^cua-sdk-v[0-9.]+$/))], function($r) { {\"version\": $substringAfter($r.tag_name, \"cua-sdk-v\"), \"digest\": $substringAfter($r.assets[$exists($match(name, /^cua-cli-[0-9.]+-linux-x64\\.tar\\.gz$/))].digest, \"sha256:\")} })}"
       ]
     },
-    "vscode": {
-      "defaultRegistryUrlTemplate": "https://update.code.visualstudio.com/api/update/darwin-arm64/stable/latest",
-      "transformTemplates": [
-        "{\"releases\":[{\"version\":productVersion,\"digest\":sha256hash}]}"
-      ]
-    },
     "npm": {
       "defaultRegistryUrlTemplate": "https://registry.npmjs.org/{{packageName}}",
       "transformTemplates": [
         "{\"releases\":[{\"version\":$replace(version, /-(darwin|linux|win32)-(arm64|x64)$/, \"\"),\"digest\":dist.integrity}]}"
-      ]
-    },
-    "homebrew-cask": {
-      "defaultRegistryUrlTemplate": "https://formulae.brew.sh/api/cask/{{packageName}}.json",
-      "transformTemplates": [
-        "{\"releases\":[{\"version\":version,\"digest\":sha256}]}"
       ]
     }
   },
@@ -149,30 +137,6 @@
       "datasourceTemplate": "custom.npm",
       "versioningTemplate": "semver",
       "packageNameTemplate": "@openai/codex/{{{packageName}}}"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^packages/vscode/release\\.json$/"
-      ],
-      "matchStrings": [
-        "\"version\": \"(?<currentValue>[0-9.]+)\",\\s+\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
-      ],
-      "depNameTemplate": "vscode",
-      "datasourceTemplate": "custom.vscode",
-      "versioningTemplate": "semver"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^packages/(1password|1password-cli|ghostty-bin|slack|tuple)/release\\.json$/"
-      ],
-      "matchStrings": [
-        "\"cask\": \"(?<packageName>[a-z0-9-]+)\",\\s+\"version\": \"(?<currentValue>[^\"]+)\",\\s+\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
-      ],
-      "depNameTemplate": "{{{packageName}}}",
-      "datasourceTemplate": "custom.homebrew-cask",
-      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:,.+)?$"
     }
   ],
   "packageRules": [
@@ -217,13 +181,6 @@
         "/^codex-/"
       ],
       "groupName": "codex"
-    },
-    {
-      "matchDepNames": [
-        "1password",
-        "1password-cli"
-      ],
-      "groupName": "1password"
     },
     {
       "matchFileNames": [

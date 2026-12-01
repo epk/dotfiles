@@ -1,5 +1,5 @@
 # The personal Mac: its name, caches, upgrades and personal apps. flake.nix builds it as macos-personal.
-{ inputs, pkgs, ... }:
+{ inputs, ... }:
 
 let
   caches = import ../../lib/cachix.nix;
@@ -37,13 +37,11 @@ in
     };
   };
 
-  environment.systemPackages = [ pkgs.slack ];
-  # Nix updates Slack. Slack documents this key to turn off its own updater.
-  system.defaults.CustomUserPreferences."com.tinyspeck.slackmacgap".SlackNoAutoUpdates = true;
-
   homebrew = {
-    # The Network Extension requires the signed application in /Applications.
-    casks = [ "tailscale-app" ];
+    casks = [
+      "slack"
+      "tailscale-app"
+    ];
 
     masApps = {
       Infuse = 1136220934;
