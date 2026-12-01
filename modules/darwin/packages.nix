@@ -6,6 +6,9 @@
   ...
 }:
 
+let
+  brew = import ../../packages/homebrew { inherit lib; };
+in
 {
   fonts.packages = [
     pkgs.nerd-fonts.jetbrains-mono
@@ -27,7 +30,9 @@
   nix-homebrew = {
     enable = true;
     user = user.username;
-    package = import ../../packages/homebrew { inherit lib; };
+    package = brew;
+    # Homebrew 7.0.17 rejects the "nix" update revisions that nix-homebrew sets. Report the pinned commit instead.
+    extraEnv = lib.genAttrs [ "HOMEBREW_UPDATE_BEFORE" "HOMEBREW_UPDATE_AFTER" ] (_: brew.rev);
   };
 
   homebrew = {
