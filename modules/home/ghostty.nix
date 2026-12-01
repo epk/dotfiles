@@ -1,13 +1,11 @@
 # The Ghostty terminal and its settings. modules/home/darwin.nix imports it.
-{ pkgs, ... }:
-
 {
   programs.ghostty = {
     enable = true;
-    package = pkgs.ghostty-bin;
+    # The ghostty cask in modules/darwin/packages.nix installs the app.
+    package = null;
     settings = {
-      # The Nix store copy is read-only, so the built-in updater cannot replace it.
-      auto-update = "off";
+      auto-update = "download";
       cursor-style = "block";
       cursor-style-blink = true;
       bold-color = "bright";

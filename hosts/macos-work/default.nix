@@ -1,5 +1,5 @@
 # The work Mac: its name, work apps and garbage collection. flake.nix builds it as macos-work.
-{ pkgs, user, ... }:
+{ user, ... }:
 
 {
   imports = [ ../../modules/darwin ];
@@ -10,12 +10,7 @@
     localHostName = "adityas-shopitop";
   };
 
-  environment.systemPackages = [ pkgs.tuple ];
-  # Nix updates Tuple, so turn off its own Sparkle updater.
-  system.defaults.CustomUserPreferences."app.tuple.app" = {
-    SUEnableAutomaticChecks = false;
-    SUAutomaticallyUpdate = false;
-  };
+  homebrew.casks = [ "tuple" ];
 
   # The Shopify Determinate Nixd configuration disables its garbage collector.
   launchd.daemons.nix-gc = {
