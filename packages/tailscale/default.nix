@@ -32,7 +32,15 @@ in
     version = lib.removePrefix "v" release.tag;
     inherit src;
     # Upstream records the vendor hash at each tag, so Renovate updates only the tag and commit.
-    vendorHash = (lib.importJSON "${src}/flakehashes.json").vendor.sri;
+    # Upstream refreshes that hash only on go.mod changes. Since v1.106.3, a new k8s.io/api import makes it stale.
+    vendorHash =
+      let
+        upstream = (lib.importJSON "${src}/flakehashes.json").vendor.sri;
+      in
+      if upstream == "sha256-CEZxW9kZUIjI3frTZOEKssYJz3Uo58+YdLm8iEjTeMo=" then
+        "sha256-OtxkMh/cpH2wN0+yThIRCVgtTwzK7rCqDl0LDgrVEYg="
+      else
+        upstream;
     # The nixpkgs patches are upstream commits that newer tags already contain.
     patches = [ ];
     # nixpkgs skips new sandbox-incompatible tests only after it packages a release.
