@@ -1,10 +1,10 @@
 {
   "darwin-arm64": {
-    "version": "0.173.0",
-    "hash": "sha512-9Xiqrm1bVDOBQUfJudKTVQZDVZeCtiDUuShI0donyHGffi6aGMZZsf/FnSkvLyg6sL5SoVCBXpQ4dKremESHPw=="
+    "version": "0.174.0",
+    "hash": "sha512-ie0JZzv1LN9jfbD8qNHYFSFNKdcaupfzHyxlXEyIpmyImAOq3Hf5Gj0FvQybgPIj7whAbypDM7Ym8ykf2AVANA=="
   },
   "linux-x64": {
-    "version": "0.173.0",
-    "hash": "sha512-1iXZmfXdp3fWRIAeqrExaXVubw695SpJS/HEMM7dfwTVkUdbGK1fVLkQIFT68HNwOAUkHZpvjEDargiRzNfBAg=="
+    "version": "0.174.0",
+    "hash": "sha512-QLkH+KleMFfkEZpVojdhbJkjSKpVi01CHu43KM8aeQ/prbp+6q1184cs061kFRdpSVI94xnKG85+iVfXAj0L8Q=="
   }
 }
