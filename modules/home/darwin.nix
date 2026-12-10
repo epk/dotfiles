@@ -1,6 +1,7 @@
 # Home Manager settings for the Macs only: Git signing, Ghostty, SSH and reload!. modules/darwin/default.nix imports it.
 {
   config,
+  lib,
   pkgs,
   user,
   ...
@@ -19,10 +20,10 @@
 
   programs.git = {
     signing = {
-      key = user.sshPublicKey;
-      format = "ssh";
-      signer = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign";
-      signByDefault = true;
+      key = lib.mkDefault user.sshPublicKey;
+      format = lib.mkDefault "ssh";
+      signer = lib.mkDefault "/Applications/1Password.app/Contents/MacOS/op-ssh-sign";
+      signByDefault = lib.mkDefault true;
     };
 
     settings.user.name = user.name;

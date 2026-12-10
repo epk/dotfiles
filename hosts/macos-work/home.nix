@@ -3,6 +3,7 @@
   config,
   lib,
   pkgs,
+  user,
   ...
 }:
 
@@ -81,8 +82,15 @@ in
   programs.pnpm.package = null;
 
   # Shopify dev adds dev/gitconfig to config.local. Do not add a second include for it here.
+  # Shopify dev manages Delta signing and skips configs with a global SSH signer or gitdir signing rule.
   programs.git = {
     package = null;
+    signing = {
+      key = null;
+      format = null;
+      signer = null;
+      signByDefault = null;
+    };
     settings.user.email = "aditya.sharma@shopify.com";
     # Without the Home Manager gh module, Git needs these gh credential helpers.
     settings.credential = lib.genAttrs [ "https://github.com" "https://gist.github.com" ] (_: {
@@ -91,13 +99,32 @@ in
         "!${tecGlobal}/bin/gh auth git-credential"
       ];
     });
-    # Commits in this public repository use the GitHub noreply address.
-    includes = [
-      {
-        condition = "gitdir:${config.programs.nh.flake}/";
-        contents.user.email = "9075816+epk@users.noreply.github.com";
-      }
-    ];
+    includes =
+      map
+        (condition: {
+          inherit condition;
+          contents = {
+            commit.gpgSign = true;
+            gpg = {
+              format = "ssh";
+              ssh.program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign";
+            };
+            tag.gpgSign = true;
+            user.signingKey = user.sshPublicKey;
+          };
+        })
+        [
+          "hasconfig:remote.*.url:https://github.com/**"
+          "hasconfig:remote.*.url:ssh://git@github.com/**"
+          "hasconfig:remote.*.url:git@github.com:*/**"
+        ]
+      ++ [
+        # Commits in this public repository use the GitHub noreply address.
+        {
+          condition = "gitdir:${config.programs.nh.flake}/";
+          contents.user.email = "9075816+epk@users.noreply.github.com";
+        }
+      ];
   };
 
   # Shopify's nix.conf.d/shopify.conf makes this user trusted, so a user setting can add a cache.
