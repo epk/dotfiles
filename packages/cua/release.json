@@ -1,7 +1,7 @@
 {
   "driver": {
-    "version": "0.77.0",
-    "sha256": "e933536b476c778008f545bdd39e08aa0274fd8d4a6e7ca5dc80bf386949efb9"
+    "version": "0.77.1",
+    "sha256": "9c3b9035e66ff4030c7d2b03e46d1922ae4797eaccfd3589919eda9899e24bde"
   },
   "spacesd": {
     "version": "0.19.5",
