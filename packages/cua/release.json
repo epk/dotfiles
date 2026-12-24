@@ -4,8 +4,8 @@
     "sha256": "7fd27976b23f5986e9471a4536b68afa52cce120eb6eb179e5bfd31e5526e1ac"
   },
   "spacesd": {
-    "version": "0.22.6",
-    "sha256": "7b38b7b8b9add36e98be8a1057c3c7bbe4c68afaa862553df7cbe773797d3824"
+    "version": "0.23.0",
+    "sha256": "a9783d2fd433d679cbddabe90f8dff96807e128d9a6c859aa7b738b1dcf3e318"
   },
   "cli": {
     "version": "0.33.1",
