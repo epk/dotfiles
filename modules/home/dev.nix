@@ -1,4 +1,4 @@
-# Language toolchains. The Macs and the workshop guest import it. The server host does not, because it adds about 3.5 GiB.
+# Language toolchains for the Macs. modules/darwin/default.nix imports it.
 { config, pkgs, ... }:
 
 let
@@ -13,6 +13,15 @@ let
   );
 in
 {
+  home.sessionPath = [
+    # uv tool install and uv python install put command wrappers here.
+    "${home}/.local/bin"
+    # GOPATH is $HOME. go install puts programs here.
+    "${home}/bin"
+    # cargo install puts programs here. rust-bin does not add this path.
+    "${home}/.cargo/bin"
+  ];
+
   home.packages = with pkgs; [
     devenv
     gcloud

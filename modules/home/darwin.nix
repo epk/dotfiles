@@ -8,15 +8,40 @@
 }:
 
 {
-  imports = [
-    ./ghostty.nix
-    ./ssh.nix
-  ];
-
   # macOS uses ~/Library for application data.
   # XDG variables cause the devx codex wrapper to use incorrect paths.
   # Leave XDG variables unset. Use the standard dotfile paths in $HOME.
   xdg.enable = false;
+
+  programs.ghostty = {
+    enable = true;
+    # The ghostty cask in modules/darwin/packages.nix installs the app.
+    package = null;
+    settings = {
+      auto-update = "download";
+      cursor-style = "block";
+      cursor-style-blink = true;
+      bold-color = "bright";
+      copy-on-select = "clipboard";
+      link-osc8 = false;
+      window-padding-balance = "equal";
+      font-family = "JetBrainsMono Nerd Font";
+      macos-titlebar-style = "tabs";
+      macos-option-as-alt = true;
+      working-directory = "home";
+      window-inherit-working-directory = false;
+      tab-inherit-working-directory = false;
+    };
+  };
+
+  programs.ssh = {
+    enable = true;
+    enableDefaultConfig = false;
+    settings."*" = {
+      # Keep the inner quotes. ssh_config requires quotes around paths with spaces.
+      IdentityAgent = ''"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"'';
+    };
+  };
 
   programs.git = {
     signing = {

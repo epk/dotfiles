@@ -18,11 +18,11 @@ let
 in
 # nixpkgs lags the official releases and builds Codex from source.
 # The npm archive has the bwrap and rg layout that the managed daemon validates.
-stdenvNoCC.mkDerivation {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "codex";
   inherit (release) version;
   src = fetchurl {
-    url = "https://registry.npmjs.org/@openai/codex/-/codex-${release.version}-${platform}.tgz";
+    url = "https://registry.npmjs.org/@openai/codex/-/codex-${finalAttrs.version}-${platform}.tgz";
     inherit (release) hash;
   };
   dontBuild = true;
@@ -46,4 +46,4 @@ stdenvNoCC.mkDerivation {
     ];
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
-}
+})

@@ -1,4 +1,4 @@
-# Home Manager settings for your user on every machine. The Macs and the server import it.
+# Home Manager settings for your user on every machine. lib/hm.nix imports it.
 { options, pkgs, ... }:
 
 {
@@ -12,10 +12,8 @@
   manual.manpages.enable = false;
 
   programs.gh.enable = true;
-  programs.jq.enable = true;
   programs.nh.enable = true;
   programs.nix-index-database.comma.enable = true;
-  programs.ripgrep.enable = true;
 
   programs.try = {
     enable = true;

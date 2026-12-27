@@ -23,10 +23,14 @@ if unruled := sorted(set(files) - set(rules)):
 for name in files:
     rule = rules[name]
     header = (secrets / name).read_bytes().split(b"\n---", 1)[0].decode().splitlines()
-    if header[0] != "age-encryption.org/v1":
+    if not header or header[0] != "age-encryption.org/v1":
         sys.exit(f"{name} is not an age file.")
-    found = sorted(
-        line.split()[2] for line in header if line.startswith("-> ssh-ed25519 ")
-    )
-    if found != sorted(tag(key) for key in rule["publicKeys"]):
+    found = []
+    for line in header:
+        if line.startswith("-> ssh-ed25519 "):
+            parts = line.split()
+            if len(parts) < 3:
+                sys.exit(f"{name} has an invalid ssh-ed25519 recipient stanza.")
+            found.append(parts[2])
+    if sorted(found) != sorted(tag(key) for key in rule["publicKeys"]):
         sys.exit(f"{name} does not have the recipients in its rule. Run agenix -r.")
