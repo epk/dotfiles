@@ -8,7 +8,7 @@
     "sha256": "34d935dbf367bf719cfde0389418f9605e9b6e7378f0bdea9281d7e2cdc5f8a4"
   },
   "cli": {
-    "version": "0.35.11",
-    "sha256": "1a9181bd211a1b6f2cacee9c049fd4d26f5b4c8f19658e1aaa026c210b63b8a4"
+    "version": "0.35.12",
+    "sha256": "ea18730a726c9b2d06a0a41ec151d2a2130487c69c46c24729d5078c065709ce"
   }
 }
