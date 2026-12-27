@@ -53,7 +53,7 @@ in
   policy = import ./policy.nix { inherit self pkgs; };
 
   recipients = pkgs.runCommand "recipients" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-    python3 ${./recipients.py} ${self}/secrets ${lib.escapeShellArg (builtins.toJSON (import ../secrets/agenix-rules.nix))}
+    python3 ${./recipients.py} ${../secrets} ${lib.escapeShellArg (builtins.toJSON (import ../secrets/agenix-rules.nix))}
     touch $out
   '';
 
