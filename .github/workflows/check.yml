@@ -1,3 +1,4 @@
+# CI checks for Linux and macOS and Cachix deployment of the server. GitHub Actions runs it.
 name: check
 
 on:
@@ -14,60 +15,72 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: linux, os: ubuntu-26.04, system: x86_64-linux }
-          - { name: darwin, os: macos-26, system: aarch64-darwin }
+  linux:
+    name: linux
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    outputs:
+      deploy: ${{ steps.deploy-spec.outputs.json }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      - uses: ./.github/actions/setup-nix
         with:
-          name: epk
-          # devenv and nix-community supply paths the epk cache omits. CI builds them from source otherwise.
-          extraPullNames: nix-community,devenv
-          skipPush: true
+          # Match caches.server in lib/cachix.nix so every server path exists in a cache the server reads.
+          extra-pull-names: nix-community
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       # Each host pins its platform, so Linux also evaluates the Mac hosts.
       - name: Evaluate all outputs
-        if: matrix.name == 'linux'
-        run: nix flake check --all-systems --no-build --abort-on-warn --option allow-import-from-derivation false
+        run: nix flake check --all-systems --no-build --abort-on-warn
 
-      # The checks include the host outputs. A check that a cache holds is not built or downloaded.
-      # nix-fast-build comes from the lock of main. Code from an unmerged lock update must not run with the token.
-      - name: Build the uncached checks
-        env:
-          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-        run: >-
-          nix run --inputs-from github:epk/dotfiles/main nixpkgs#nix-fast-build --
-          --skip-cached --no-nom --cachix-cache epk --flake .#checks.${{ matrix.system }}
+      - name: Build uncached checks
+        run: .github/scripts/build-checks.sh x86_64-linux
+
+      - name: Prepare deploy payload
+        id: deploy-spec
+        if: github.ref == 'refs/heads/main'
+        run: |
+          json=$(nix eval --json .#nixosConfigurations.server.config \
+            --apply 'c: { agents = builtins.listToAttrs [ { name = c.services.cachix-agent.name; value = c.system.build.toplevel.outPath; } ]; }')
+          printf 'json=%s\n' "$json" >>"$GITHUB_OUTPUT"
+
+  darwin:
+    name: darwin
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-nix
+        with:
+          extra-pull-names: nix-community,devenv
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+      - name: Build uncached checks
+        run: .github/scripts/build-checks.sh aarch64-darwin
 
   # The agent downloads the server closure, then activates it.
   # It rolls back if it cannot reach Cachix after the activation.
   deploy:
-    needs: check
+    name: deploy
+    needs: linux
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     environment: deploy
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
-          name: epk
-          skipPush: true
-      # The check job built and pushed the server closure to epk. Evaluate only its store path and agent name.
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/setup-nix
+        with:
+          cache: "false"
+          skip-push: "true"
+          skip-adding-substituter: "true"
+          summarize: "false"
       - name: Deploy the server
         env:
           CACHIX_ACTIVATE_TOKEN: ${{ secrets.CACHIX_ACTIVATE_TOKEN }}
+          DEPLOY_JSON: ${{ needs.linux.outputs.deploy }}
         run: |
-          nix eval --json .#nixosConfigurations.server.config \
-            --apply 'c: { agents = builtins.listToAttrs [ { name = c.services.cachix-agent.name; value = c.system.build.toplevel.outPath; } ]; }' >deploy.json
+          printf '%s\n' "$DEPLOY_JSON" >deploy.json
           cachix deploy activate deploy.json
