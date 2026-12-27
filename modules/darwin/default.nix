@@ -1,6 +1,5 @@
 # The shared Mac system. hosts/macos-personal and hosts/macos-work import this module.
 {
-  inputs,
   lib,
   pkgs,
   user,
@@ -12,17 +11,6 @@
     ./macos-defaults.nix
     ./packages.nix
   ];
-
-  nixpkgs.hostPlatform = "aarch64-darwin";
-
-  # Permit only the required unfree packages.
-  # modules/darwin/packages.nix installs these packages.
-  nixpkgs.config.allowUnfreePredicate =
-    pkg:
-    builtins.elem (lib.getName pkg) [
-      "1password-cli"
-      "claude-code"
-    ];
 
   # Determinate Nix controls the daemon and /etc/nix/nix.conf.
   # Disable Nix management in nix-darwin.
@@ -41,12 +29,6 @@
   # This causes an options.json error and a Nix warning.
   documentation.enable = false;
 
-  programs.zsh = {
-    enable = true;
-    # Home Manager runs compinit from ~/.zshrc.
-    enableGlobalCompInit = false;
-  };
-
   environment.shells = [
     pkgs.zsh
   ];
@@ -54,7 +36,6 @@
   users.users.${user.username} = {
     home = "/Users/${user.username}";
     uid = 501;
-    shell = pkgs.zsh;
   };
   users.knownUsers = [
     user.username
@@ -62,17 +43,10 @@
 
   system.primaryUser = user.username;
 
-  home-manager = (import ../../lib/hm.nix inputs) // {
-    extraSpecialArgs = {
-      inherit user;
-    };
-    # Each host adds its Home Manager profile to this list.
-    users.${user.username}.imports = [
-      ../home
-      ../home/dev.nix
-      ../home/darwin.nix
-    ];
-  };
+  home-manager.users.${user.username}.imports = [
+    ../home/dev.nix
+    ../home/darwin.nix
+  ];
 
   system.stateVersion = 7;
 }

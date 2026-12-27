@@ -1,4 +1,4 @@
-# Binary cache URLs and keys. The Mac hosts and modules/nixos/base.nix read them.
+# Binary cache URLs and keys. The Mac hosts and modules/nixos/server.nix read them.
 let
   # CI pushes to this cache. The server and the Macs download from it.
   epk = {
@@ -19,8 +19,12 @@ let
   };
 in
 {
-  inherit epk community devenv;
-  # The Macs add these caches to their default substituters.
+  urls = map (cache: cache.url);
+  keys = map (cache: cache.publicKey);
+  server = [
+    epk
+    community
+  ];
   mac = [
     epk
     community

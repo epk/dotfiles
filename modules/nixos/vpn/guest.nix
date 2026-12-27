@@ -1,16 +1,20 @@
 # Inside the WireGuard container: the tunnel, the firewall and wg-ez. modules/nixos/vpn/host.nix runs it.
 {
-  inputs,
   lib,
   pkgs,
   network,
   ...
 }:
 let
-  inherit (import ../../../lib/network.nix) guestNameservers nonPublicV4;
+  inherit (network)
+    nameservers
+    nonPublicV4
+    portalPort
+    stateDir
+    tunnelPort
+    ;
   tunnelSubnet = "10.199.29.0/24";
   tunnelInterface = "wg_in";
-  tunnelPort = 51820;
   # Nix owns the firewall and tunnel pool. The application owns keys, users and peers.
   settings = pkgs.writeText "wg-ez-settings.sql" ''
     PRAGMA foreign_keys = ON;
@@ -24,9 +28,11 @@ let
   '';
 in
 {
-  nixpkgs.overlays = [ inputs.self.overlays.default ];
   networking = {
     hostName = "vpn";
+    useDHCP = false;
+    enableIPv6 = false;
+    inherit nameservers;
     interfaces.eth0.ipv4.addresses = [
       {
         address = network.guestAddress;
@@ -41,7 +47,7 @@ in
       checkReversePath = "loose";
       interfaces.eth0.allowedUDPPorts = [ tunnelPort ];
       extraInputRules = ''
-        iifname "eth0" ip saddr ${network.hostAddress} tcp dport { 22, 8888 } accept
+        iifname "eth0" ip saddr ${network.hostAddress} tcp dport { 22, ${toString portalPort} } accept
       '';
     };
     nftables = {
@@ -76,11 +82,8 @@ in
   };
 
   boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
-  networking.useDHCP = false;
-  networking.enableIPv6 = false;
-  networking.nameservers = guestNameservers;
   # wg-quick resolves interface names through /etc/wireguard.
-  environment.etc.wireguard.source = "/var/lib/wg-ez";
+  environment.etc.wireguard.source = stateDir;
   nix.enable = false;
   documentation.enable = false;
   system.stateVersion = "26.11";
@@ -105,15 +108,15 @@ in
     };
     script = ''
       set -eu
-      if [ ! -s /var/lib/wg-ez/credentials.env ]; then
+      if [ ! -s ${stateDir}/credentials.env ]; then
         endpoint=$(curl -4 --fail --silent --show-error --retry 3 --max-time 15 https://api.ipify.org)
         printf '%s' "$endpoint" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'
         {
           printf 'INIT_PASSWORD=%s\n' "$(openssl rand -hex 32)"
           printf 'INIT_HOST=%s\n' "$endpoint"
-        } > /var/lib/wg-ez/credentials.env.new
-        chmod 0600 /var/lib/wg-ez/credentials.env.new
-        mv /var/lib/wg-ez/credentials.env.new /var/lib/wg-ez/credentials.env
+        } > ${stateDir}/credentials.env.new
+        chmod 0600 ${stateDir}/credentials.env.new
+        mv ${stateDir}/credentials.env.new ${stateDir}/credentials.env
       fi
     '';
   };
@@ -138,27 +141,27 @@ in
     ];
     environment = {
       HOST = "0.0.0.0";
-      PORT = "8888";
+      PORT = toString portalPort;
       INSECURE = "true";
       IP_MODE = "ipv4";
       WG_INTERFACE = tunnelInterface;
-      WG_CONF_DIR = "/var/lib/wg-ez";
-      DB_PATH = "/var/lib/wg-ez/wg-ez.db";
+      WG_CONF_DIR = stateDir;
+      DB_PATH = "${stateDir}/wg-ez.db";
       INIT_ENABLED = "true";
       INIT_USERNAME = "admin";
       INIT_PORT = toString tunnelPort;
-      INIT_DNS = lib.concatStringsSep "," guestNameservers;
+      INIT_DNS = lib.concatStringsSep "," nameservers;
       INIT_IPV4_CIDR = tunnelSubnet;
       INIT_ALLOWED_IPS = "0.0.0.0/0";
     };
     # The first CLI call creates the database. Then apply the declared settings.
     preStart = ''
-      ${pkgs.wg-ez}/bin/wg-ez cli clients:list >/dev/null
-      ${pkgs.sqlite}/bin/sqlite3 -bail "$DB_PATH" < ${settings}
+      ${lib.getExe pkgs.wg-ez} cli clients:list >/dev/null
+      ${lib.getExe pkgs.sqlite} -bail "$DB_PATH" < ${settings}
     '';
     serviceConfig = {
-      EnvironmentFile = "/var/lib/wg-ez/credentials.env";
-      ExecStart = "${pkgs.wg-ez}/bin/wg-ez serve";
+      EnvironmentFile = "${stateDir}/credentials.env";
+      ExecStart = "${lib.getExe pkgs.wg-ez} serve";
       WorkingDirectory = "${pkgs.wg-ez}/share/wg-ez";
       StateDirectory = "wg-ez";
       StateDirectoryMode = "0700";
@@ -175,7 +178,7 @@ in
         "-/nix/var/nix"
         "-/run/host"
       ];
-      ReadWritePaths = [ "/var/lib/wg-ez" ];
+      ReadWritePaths = [ stateDir ];
       ProtectKernelModules = true;
       ProtectKernelLogs = true;
       ProtectControlGroups = true;

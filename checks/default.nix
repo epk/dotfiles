@@ -4,6 +4,25 @@ let
   inherit (pkgs) lib;
 in
 {
+  ca-trust = import ./ca-trust.nix {
+    inherit pkgs;
+    bundles =
+      if pkgs.stdenv.hostPlatform.isLinux then
+        let
+          server = self.nixosConfigurations.server.config;
+        in
+        map (c: c.environment.etc."ssl/certs/ca-certificates.crt".source) [
+          server
+          server.containers.vpn.config
+        ]
+      else
+        lib.concatMap (c: [
+          c.config.environment.etc."ssl/certs/ca-certificates.crt".source
+          "${c.pkgs.cacert}/etc/ssl/certs/ca-no-trust-rules-bundle.crt"
+        ]) (lib.attrValues self.darwinConfigurations);
+  };
+}
+// lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
   format = self.formatter.${pkgs.stdenv.hostPlatform.system}.check "${self}";
 
   lint =
@@ -33,30 +52,11 @@ in
 
   policy = import ./policy.nix { inherit self pkgs; };
 
-  ca-trust = import ./ca-trust.nix {
-    inherit pkgs;
-    bundles =
-      if pkgs.stdenv.hostPlatform.isLinux then
-        let
-          server = self.nixosConfigurations.server;
-        in
-        map (c: c.config.environment.etc."ssl/certs/ca-certificates.crt".source) (
-          [ server ] ++ map (vm: vm.config) (lib.attrValues server.config.microvm.vms)
-        )
-      else
-        lib.concatMap (c: [
-          c.config.environment.etc."ssl/certs/ca-certificates.crt".source
-          "${c.pkgs.cacert}/etc/ssl/certs/ca-no-trust-rules-bundle.crt"
-        ]) (lib.attrValues self.darwinConfigurations);
-  };
-
   recipients = pkgs.runCommand "recipients" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     python3 ${./recipients.py} ${self}/secrets ${lib.escapeShellArg (builtins.toJSON (import ../secrets/agenix-rules.nix))}
     touch $out
   '';
-}
-// lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-  workshop-guest = import ./workshop-guest.nix { inherit self pkgs; };
+
   server = self.nixosConfigurations.server.config.system.build.toplevel;
 }
 // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin (

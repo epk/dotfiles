@@ -2,6 +2,7 @@
 { pkgs, bundles }:
 let
   inherit (pkgs) lib;
+  uniqueBundles = lib.unique bundles;
   # Names are certificate subject CNs. buildcatrust fails on blacklist names that the Mozilla store does not contain.
   distrusted = [
     "emSign Root CA - C1"
@@ -11,7 +12,7 @@ let
   ];
 in
 pkgs.runCommand "ca-trust" { nativeBuildInputs = [ pkgs.openssl ]; } ''
-  for bundle in ${lib.escapeShellArgs bundles}; do
+  for bundle in ${lib.escapeShellArgs uniqueBundles}; do
     rm -rf certs && mkdir certs
     awk '/^-----BEGIN /{n++} n{print > ("certs/" n ".pem")}' "$bundle"
     for cert in certs/*.pem; do

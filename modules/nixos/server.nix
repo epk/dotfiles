@@ -1,46 +1,65 @@
-# The server host: Tailscale, the administrator account, Nix and disk settings. hosts/server/default.nix imports it.
+# The server host: Tailscale, SSH, the administrator account, Nix and disk settings. hosts/server/default.nix imports it.
 {
-  config,
   inputs,
   pkgs,
+  user,
   ...
 }:
+let
+  caches = import ../../lib/cachix.nix;
+in
 {
-  imports = [ ./base.nix ];
-  services.tailscale = {
-    enable = true;
-    openFirewall = true;
-    useRoutingFeatures = "server";
-  };
-  users.users.${config.dotfiles.homeUser} = {
-    isNormalUser = true;
-    uid = 1000;
-    extraGroups = [ "wheel" ];
-    openssh.authorizedKeys.keys = [ (import ../../lib/user.nix).sshPublicKey ];
-  };
-
-  environment.systemPackages = with pkgs; [
-    gitMinimal
-    jq
-    ripgrep
-    tmux
-    curl
-    netcat-openbsd
-  ];
+  # Determinate Nix supplies the nix path, so channels are unused.
+  nix.channel.enable = false;
   nix.registry.nixpkgs.flake = inputs.nixpkgs;
   nix.settings = {
+    substituters = caches.urls caches.server;
+    trusted-public-keys = caches.keys caches.server;
     max-jobs = 1;
     cores = 2;
   };
   # Determinate Nixd collects unreferenced paths. It does not delete old generations.
-  # The current system references every guest closure. Old generations are the rollback window.
+  # Old generations are the rollback window.
   nix.gc = {
     automatic = true;
     dates = "weekly";
     options = "--delete-older-than 14d";
   };
-  # microvm.nix enables KSM. Shared pages across guests leak memory timing between them.
-  hardware.ksm.enable = false;
+
+  services.openssh = {
+    enable = true;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
+  security.sudo.wheelNeedsPassword = false;
+  time.timeZone = "UTC";
+  documentation.nixos.enable = false;
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+    useRoutingFeatures = "server";
+  };
+
+  users.users.${user.username} = {
+    isNormalUser = true;
+    uid = 1000;
+    extraGroups = [ "wheel" ];
+    openssh.authorizedKeys.keys = [ user.sshPublicKey ];
+  };
+
+  environment.systemPackages = with pkgs; [
+    # SSH sessions from Ghostty need its terminal description.
+    ghostty.terminfo
+    gitMinimal
+    netcat-openbsd
+    tmux
+  ];
+
   services.fstrim.enable = true;
   services.journald.settings.Journal.SystemMaxUse = "256M";
 
@@ -68,4 +87,6 @@
   services.udev.extraRules = ''
     ACTION=="add|change", SUBSYSTEM=="net", KERNEL=="eno1", ATTR{queues/rx-0/rps_cpus}="3f"
   '';
+
+  system.stateVersion = "26.11";
 }

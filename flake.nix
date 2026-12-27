@@ -43,11 +43,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    microvm = {
-      url = "github:microvm-nix/microvm.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     try = {
       url = "github:tobi/try";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -64,33 +59,46 @@
       agenix,
       determinate,
       disko,
-      microvm,
       nix-homebrew,
       rust-overlay,
       ...
     }:
     let
       inherit (nixpkgs) lib;
-      forAllSystems =
-        f: lib.genAttrs [ "aarch64-darwin" "x86_64-linux" ] (system: f nixpkgs.legacyPackages.${system});
+      user = import ./lib/user.nix;
+      forAllSystems = lib.genAttrs [
+        "aarch64-darwin"
+        "x86_64-linux"
+      ];
+
+      # Share one nixpkgs evaluation across both Mac hosts.
+      darwinPkgs = import nixpkgs {
+        system = "aarch64-darwin";
+        config.allowUnfreePredicate =
+          pkg:
+          builtins.elem (lib.getName pkg) [
+            "1password-cli"
+            "claude-code"
+          ];
+        overlays = [
+          rust-overlay.overlays.default
+          self.overlays.default
+        ];
+      };
 
       mkDarwinConfiguration =
         role:
         nix-darwin.lib.darwinSystem {
           specialArgs = {
             inherit inputs;
-            user = import ./lib/user.nix // {
+            user = user // {
               inherit role;
             };
           };
           modules = [
             ./hosts/macos-${role}
-            {
-              nixpkgs.overlays = [
-                rust-overlay.overlays.default
-                self.overlays.default
-              ];
-            }
+            ./lib/hm.nix
+            { nixpkgs.pkgs = darwinPkgs; }
             home-manager.darwinModules.home-manager
             nix-homebrew.darwinModules.nix-homebrew
           ];
@@ -105,37 +113,42 @@
       );
 
       nixosConfigurations.server = lib.nixosSystem {
-        specialArgs = { inherit inputs; };
+        specialArgs = {
+          inherit inputs user;
+        };
         modules = [
           ./hosts/server
+          ./lib/hm.nix
           { nixpkgs.overlays = [ self.overlays.default ]; }
           agenix.nixosModules.default
           determinate.nixosModules.default
-          microvm.nixosModules.host
           disko.nixosModules.disko
+          home-manager.nixosModules.home-manager
         ];
       };
 
       packages = forAllSystems (
-        pkgs:
+        system:
         let
-          inherit (pkgs.stdenv) hostPlatform;
-          custom = import nixpkgs {
-            inherit (hostPlatform) system;
+          prev = import nixpkgs {
+            inherit system;
             config.allowUnfree = true;
-            overlays = [ self.overlays.default ];
           };
-          # The overlay attribute names do not depend on its arguments.
-          names = builtins.attrNames (self.overlays.default null null);
+          final = prev.extend self.overlays.default;
         in
-        lib.filterAttrs (_: lib.meta.availableOn hostPlatform) (lib.getAttrs names custom)
+        lib.filterAttrs (_: lib.meta.availableOn final.stdenv.hostPlatform) (
+          self.overlays.default final prev
+        )
         // {
-          agenix = agenix.packages.${hostPlatform.system}.default;
+          agenix = agenix.packages.${system}.default;
         }
       );
 
       formatter = forAllSystems (
-        pkgs:
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
         pkgs.treefmt.withConfig {
           runtimeInputs = with pkgs; [
             nixfmt
@@ -172,6 +185,12 @@
         }
       );
 
-      checks = forAllSystems (pkgs: import ./checks { inherit self pkgs; });
+      checks = forAllSystems (
+        system:
+        import ./checks {
+          inherit self;
+          pkgs = nixpkgs.legacyPackages.${system};
+        }
+      );
     };
 }

@@ -1,22 +1,11 @@
 # zsh, the prompt and the shell tools for every machine. modules/home/default.nix imports it.
-{ config, pkgs, ... }:
+{ lib, pkgs, ... }:
 
 let
-  home = config.home.homeDirectory;
-
-  # difftastic owns diff.external. See programs.diff-so-fancy in modules/home/git.nix.
-  diffSoFancyPager = "${pkgs.diff-so-fancy}/bin/diff-so-fancy | ${pkgs.less}/bin/less --tabs=4 -RFX";
+  # difftastic owns diff.external. The gdd alias runs diff-so-fancy directly.
+  diffSoFancyPager = "${lib.getExe pkgs.diff-so-fancy} | ${pkgs.less}/bin/less --tabs=4 -RFX";
 in
 {
-  home.sessionPath = [
-    # uv tool install and uv python install put command wrappers here.
-    "${home}/.local/bin"
-    # GOPATH is $HOME. go install puts programs here.
-    "${home}/bin"
-    # cargo install puts programs here. rust-bin does not add this path.
-    "${home}/.cargo/bin"
-  ];
-
   home.sessionVariables.EDITOR = "nano";
 
   home.file.".nanorc".text = ''

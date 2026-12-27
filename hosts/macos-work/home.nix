@@ -130,8 +130,8 @@ in
   # Shopify's nix.conf.d/shopify.conf makes this user trusted, so a user setting can add a cache.
   # The Shopify include owns /etc/nix/nix.custom.conf on this Mac.
   home.file.".config/nix/nix.conf".text = ''
-    extra-substituters = ${toString (map (cache: cache.url) caches.mac)}
-    extra-trusted-public-keys = ${toString (map (cache: cache.publicKey) caches.mac)}
+    extra-substituters = ${toString (caches.urls caches.mac)}
+    extra-trusted-public-keys = ${toString (caches.keys caches.mac)}
   '';
 
   programs.ssh.includes = [

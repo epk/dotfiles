@@ -48,10 +48,12 @@ in
 
     spotlight_plist=/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist
     if [ -f "$spotlight_plist" ]; then
-      /usr/libexec/PlistBuddy -c "Print :Exclusions" "$spotlight_plist" >/dev/null 2>&1 \
-        || /usr/libexec/PlistBuddy -c "Add :Exclusions array" "$spotlight_plist"
+      exclusions=$(/usr/libexec/PlistBuddy -c "Print :Exclusions" "$spotlight_plist" 2>/dev/null) || {
+        /usr/libexec/PlistBuddy -c "Add :Exclusions array" "$spotlight_plist"
+        exclusions=""
+      }
       for p in ${lib.escapeShellArgs spotlightExclusions}; do
-        /usr/libexec/PlistBuddy -c "Print :Exclusions" "$spotlight_plist" | grep -qxF "    $p" \
+        printf '%s\n' "$exclusions" | grep -qxF "    $p" \
           || /usr/libexec/PlistBuddy -c "Add :Exclusions: string $p" "$spotlight_plist"
       done
     fi

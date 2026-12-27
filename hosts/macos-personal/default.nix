@@ -18,8 +18,8 @@ in
   };
 
   determinateNix.customSettings = {
-    extra-substituters = map (cache: cache.url) caches.mac;
-    extra-trusted-public-keys = map (cache: cache.publicKey) caches.mac;
+    extra-substituters = caches.urls caches.mac;
+    extra-trusted-public-keys = caches.keys caches.mac;
   };
 
   launchd.daemons.determinate-nix-upgrade = {

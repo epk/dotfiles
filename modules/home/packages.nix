@@ -4,15 +4,18 @@
 {
   home.packages = with pkgs; [
     curlFull
+    diff-so-fancy
     dnsutils
     grpcurl
     hurl
     iperf3
+    jq
     kubectl
     mtr
     nano
     nixfmt
     nmap
+    ripgrep
     socat
     stern
     tcpdump
