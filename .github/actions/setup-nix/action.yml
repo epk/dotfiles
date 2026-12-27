@@ -1,0 +1,52 @@
+# Shared Nix, cache and Cachix setup for CI and deploy jobs. .github/workflows/check.yml calls it.
+name: Setup Nix
+description: Install Determinate Nix, cache ~/.cache/nix and configure Cachix.
+
+inputs:
+  cache:
+    description: Restore and save ~/.cache/nix for flake inputs and evaluation cache.
+    default: "true"
+  extra-pull-names:
+    description: Comma-separated extra Cachix caches to pull from.
+    default: ""
+  cachix-auth-token:
+    description: Cachix auth token for pushing built store paths to epk.
+    default: ""
+  skip-push:
+    description: Disable Cachix pushing.
+    default: "false"
+  skip-adding-substituter:
+    description: Skip adding epk to Nix substituters.
+    default: "false"
+  summarize:
+    description: Write the Determinate Nix job summary.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
+      with:
+        kvm: false
+        summarize: ${{ inputs.summarize == 'true' }}
+        extra-conf: |
+          allow-import-from-derivation = false
+          connect-timeout = 5
+          fallback = true
+          warn-dirty = false
+
+    - if: inputs.cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/nix
+        key: nix-cache-${{ runner.os }}-${{ hashFiles('flake.lock', 'packages/*/release.json') }}
+        restore-keys: |
+          nix-cache-${{ runner.os }}-
+
+    - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      with:
+        name: epk
+        extraPullNames: ${{ inputs.extra-pull-names }}
+        authToken: ${{ inputs.cachix-auth-token }}
+        skipPush: ${{ inputs.skip-push }}
+        skipAddingSubstituter: ${{ inputs.skip-adding-substituter }}

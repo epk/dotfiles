@@ -40,7 +40,7 @@ in
         # actionlint also runs shellcheck on each workflow script.
         # actionlint 1.7.12 does not know the ubuntu-26.04 label. GitHub supports it since September 2026.
         actionlint -ignore 'label "ubuntu-26\.04" is unknown' .github/workflows/*.yml
-        shellcheck setup.sh
+        shellcheck setup.sh .github/scripts/*.sh
         ruff check --no-cache --select E,F,W,I,B .
         deadnix --fail .
         if grep -rIlE 'BEGIN [A-Z ]*PRIVATE KEY|AGE-SECRET-KEY-1[0-9A-Z]{50}|tskey-(auth|client)-[0-9A-Za-z]' .; then
